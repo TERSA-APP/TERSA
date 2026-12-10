@@ -1,0 +1,31 @@
+# Tersa : mémoire du projet
+
+Application de suivi quotidien d'Emmanuel (administrateur) : finances en FCFA, épargne, sport, études,
+prières personnalisées (chrétien : heures choisies par chacun), travail, liste « À faire » et rappels.
+Langue de l'interface et des échanges : **français**. Couleurs : **bleu et blanc** (style A des maquettes).
+
+## Adresses
+- Site : https://tersa-app.github.io/TERSA/ (organisation GitHub `TERSA-APP`, dépôt `TERSA` ; majuscules importantes)
+- Base : Supabase, projet **tersa**, ref `yoiypuhlrwsfdkieeyyf`, région eu-west-1
+- Site URL Supabase (Authentication › URL Configuration) = l'adresse du site ci-dessus
+- Démo hors ligne (sans Supabase) : artefact Claude « Tersa — version démo »
+
+## Technique
+- Vite + React (JS), PWA (manifest + `public/sw.js`), routage par hash (`#/finances`…), `base: './'`.
+- Publication : `.github/workflows/deploy.yml` → GitHub Pages à chaque push sur `main`.
+- `src/lib/supabase.js` contient l'URL et la clé **publishable** (publique par conception). `VITE_DEMO=1` force le mode démo.
+- Données : une seule table `items(kind, data jsonb)` par utilisateur. Sortes : op, account, budget, goal, saving,
+  workout, study, work, rubrique, prayerSlot, prayer, reminder, todo, check, module, custom, settings.
+- `supabase/schema.sql` : rejouable sans risque. Premier compte = admin ; inscription seulement avec code
+  d'invitation (créé par l'admin seul), limite de places, désactivation/suppression de membres, RLS stricte
+  (chacun ne voit que ses données ; l'admin voit la liste des membres, jamais leurs données).
+
+## Pièges déjà rencontrés (ne pas les refaire)
+- Nouveaux projets Supabase : **pas de droits par défaut** sur les tables → `grant` explicites (dans schema.sql).
+- `gen_random_bytes` (pgcrypto) introuvable avec `search_path = public` → utiliser `gen_random_uuid()`.
+- iPhone : champs < 16px = zoom automatique → règle CSS `font-size: 16px !important` sur les champs ; rien ne doit dépasser 320px de large.
+- L'adresse GitHub Pages respecte la casse du nom de dépôt.
+- Ne jamais afficher l'e-mail ou le nom de l'utilisateur dans une adresse publique (raison du passage à l'organisation TERSA-APP).
+
+## Tester
+`npm run build` ; `VITE_DEMO=1 npx vite build` pour une version démo ; contrôler chaque écran sur 320/360/375/390 px sans débordement.
