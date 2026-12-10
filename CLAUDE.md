@@ -21,6 +21,7 @@ Langue de l'interface et des échanges : **français**. Couleurs : **bleu et bla
   (chacun ne voit que ses données ; l'admin voit la liste des membres, jamais leurs données).
 
 ## Pièges déjà rencontrés (ne pas les refaire)
+- Push Apple : le « subject » VAPID doit être une vraie URL https (le site), pas un mailto fictif, sinon Apple refuse en silence. Les erreurs d'envoi sont dans `notification_queue.last_error`.
 - Nouveaux projets Supabase : **pas de droits par défaut** sur les tables → `grant` explicites (dans schema.sql).
 - `gen_random_bytes` (pgcrypto) introuvable avec `search_path = public` → utiliser `gen_random_uuid()`.
 - iPhone : champs < 16px = zoom automatique → règle CSS `font-size: 16px !important` sur les champs ; rien ne doit dépasser 320px de large.

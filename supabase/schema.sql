@@ -294,6 +294,7 @@ create table if not exists public.notification_queue (
   title text not null check (char_length(title) <= 200),
   body text check (char_length(body) <= 300),
   sent_at timestamptz,
+  last_error text check (last_error is null or char_length(last_error) <= 500),
   unique (user_id, key)
 );
 create index if not exists notification_queue_due on public.notification_queue (at) where sent_at is null;

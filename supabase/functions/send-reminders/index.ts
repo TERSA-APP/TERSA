@@ -11,7 +11,7 @@ Deno.serve(async (req: Request) => {
   if (se || !secrets) return new Response("config", { status: 500 });
   if (req.headers.get("x-cron-secret") !== secrets.tersa_cron_secret) return new Response("interdit", { status: 401 });
 
-  webpush.setVapidDetails("mailto:notifications@tersa.invalid", secrets.tersa_vapid_public, secrets.tersa_vapid_private);
+  webpush.setVapidDetails("https://tersa-app.github.io/TERSA/", secrets.tersa_vapid_public, secrets.tersa_vapid_private);
 
   const now = new Date();
   const { data: due, error } = await db.from("notification_queue")
@@ -31,6 +31,7 @@ Deno.serve(async (req: Request) => {
   const dead: number[] = [];
 
   for (const n of due) {
+    let lastError: string | null = null;
     if (ok.has(n.user_id)) {
       const payload = JSON.stringify({ title: `Tersa · ${n.title}`, body: n.body || "", tag: n.key, url: "./#/prieres" });
       for (const s of (subs || []).filter((x) => x.user_id === n.user_id)) {
@@ -38,12 +39,15 @@ Deno.serve(async (req: Request) => {
           await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload, { TTL: 1800, urgency: "high" });
           sent++;
         } catch (e) {
-          const code = (e as { statusCode?: number }).statusCode;
+          const err = e as { statusCode?: number; body?: string; message?: string };
+          const code = err.statusCode;
+          lastError = `${code ?? "?"} ${err.body || err.message || String(e)}`.slice(0, 480);
+          console.error("push échec", lastError);
           if (code === 404 || code === 410) dead.push(s.id);
         }
       }
     }
-    await db.from("notification_queue").update({ sent_at: new Date().toISOString() }).eq("id", n.id);
+    await db.from("notification_queue").update({ sent_at: new Date().toISOString(), last_error: lastError }).eq("id", n.id);
   }
   if (dead.length) await db.from("push_subscriptions").delete().in("id", dead);
   return Response.json({ envoyees: sent, rappels: due.length });
