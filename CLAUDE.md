@@ -27,5 +27,10 @@ Langue de l'interface et des échanges : **français**. Couleurs : **bleu et bla
 - L'adresse GitHub Pages respecte la casse du nom de dépôt.
 - Ne jamais afficher l'e-mail ou le nom de l'utilisateur dans une adresse publique (raison du passage à l'organisation TERSA-APP).
 
+## Sécurité (audit du 10/12/2026 : 34 tests de permissions réussis)
+- Inscription refusée sans code valide (trigger `handle_new_user`), codes `TERSA-XXXX-XXXX-XXXX`.
+- Limite 100 Ko par élément, CSP dans `index.html`, export CSV protégé contre les formules.
+- À régler dans le tableau de bord Supabase : mot de passe ≥ 8 caractères, protection des mots de passe piratés.
+
 ## Tester
 `npm run build` ; `VITE_DEMO=1 npx vite build` pour une version démo ; contrôler chaque écran sur 320/360/375/390 px sans débordement.

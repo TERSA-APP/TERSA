@@ -52,6 +52,11 @@ create table if not exists public.items (
   updated_at timestamptz not null default now()
 );
 create index if not exists items_user_kind on public.items (user_id, kind);
+-- Limites de taille (empêche de remplir la base)
+alter table public.items drop constraint if exists items_taille_max;
+alter table public.items add constraint items_taille_max check (pg_column_size(data) <= 102400 and char_length(kind) <= 40);
+alter table public.profiles drop constraint if exists profiles_nom_max;
+alter table public.profiles add constraint profiles_nom_max check (display_name is null or char_length(display_name) <= 80);
 
 -- ---------- Fonctions utilitaires ----------
 create or replace function public.is_admin() returns boolean
@@ -85,7 +90,7 @@ create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
   v_code text := upper(trim(coalesce(new.raw_user_meta_data->>'invite', '')));
-  v_name text := coalesce(new.raw_user_meta_data->>'name', '');
+  v_name text := left(coalesce(new.raw_user_meta_data->>'name', ''), 80);
 begin
   if not exists (select 1 from profiles where role = 'admin') then
     insert into profiles (id, email, display_name, role, active)
@@ -95,7 +100,8 @@ begin
     insert into profiles (id, email, display_name, role, active, invited_with)
     values (new.id, new.email, v_name, 'member', true, v_code);
   else
-    insert into profiles (id, email, display_name) values (new.id, new.email, v_name);
+    -- sécurité : aucune inscription sans code valide une fois l'administrateur créé
+    raise exception 'TERSA_CODE_INVITATION_REQUIS';
   end if;
   return new;
 end $$;
@@ -130,12 +136,12 @@ begin
   select max_members into v_max from app_config where id = 1;
   if seats_used() >= v_max then raise exception 'Limite atteinte : ajoutez des places'; end if;
   loop
-    -- gen_random_uuid() est intégré à Postgres (aucune extension nécessaire)
-    v_code := 'TERSA-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 4))
-              || '-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 2));
+    -- gen_random_uuid() est intégré à Postgres ; ses 12 premiers caractères sont aléatoires
+    v_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12));
+    v_code := 'TERSA-' || substr(v_code, 1, 4) || '-' || substr(v_code, 5, 4) || '-' || substr(v_code, 9, 4);
     exit when not exists (select 1 from invites where code = v_code);
   end loop;
-  insert into invites (code, created_by, label) values (v_code, auth.uid(), nullif(trim(p_label), ''));
+  insert into invites (code, created_by, label) values (v_code, auth.uid(), left(nullif(trim(p_label), ''), 60));
   return v_code;
 end $$;
 

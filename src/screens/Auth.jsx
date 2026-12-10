@@ -26,7 +26,7 @@ export default function Auth() {
           if (!ok) return notify("Code d'invitation invalide ou expiré", 'err');
         }
         const { data, error } = await auth.signUp(f.email.trim(), f.password, f.name.trim(), f.invite.trim());
-        if (error) return notify(error.message, 'err');
+        if (error) return notify(/database error|CODE_INVITATION/i.test(error.message) ? "Un code d'invitation valide est nécessaire pour créer un portail" : error.message, 'err');
         if (!data.session) setSent('Un e-mail de confirmation vous a été envoyé. Ouvrez-le pour activer votre portail, puis connectez-vous.');
         if (inviteFromUrl()) history.replaceState(null, '', location.pathname + location.hash);
       } else {
