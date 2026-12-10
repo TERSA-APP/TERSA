@@ -130,8 +130,9 @@ begin
   select max_members into v_max from app_config where id = 1;
   if seats_used() >= v_max then raise exception 'Limite atteinte : ajoutez des places'; end if;
   loop
-    v_code := 'TERSA-' || upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 4))
-              || '-' || upper(substr(encode(gen_random_bytes(2), 'hex'), 1, 2));
+    -- gen_random_uuid() est intégré à Postgres (aucune extension nécessaire)
+    v_code := 'TERSA-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 4))
+              || '-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 2));
     exit when not exists (select 1 from invites where code = v_code);
   end loop;
   insert into invites (code, created_by, label) values (v_code, auth.uid(), nullif(trim(p_label), ''));
