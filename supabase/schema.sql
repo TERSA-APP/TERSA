@@ -207,6 +207,13 @@ grant execute on function public.is_admin() to authenticated;
 grant execute on function public.is_active() to authenticated;
 grant execute on function public.seats_used() to authenticated;
 
+-- ---------- Droits sur les tables (les règles RLS ci-dessous filtrent ensuite les lignes) ----------
+grant usage on schema public to authenticated, anon;
+grant select on public.profiles to authenticated;
+grant select on public.app_config to authenticated;
+grant select on public.invites to authenticated;
+grant select, insert, update, delete on public.items to authenticated;
+
 -- ---------- Sécurité : Row Level Security ----------
 alter table public.profiles enable row level security;
 alter table public.app_config enable row level security;
