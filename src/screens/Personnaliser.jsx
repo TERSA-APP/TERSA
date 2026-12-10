@@ -6,7 +6,7 @@ import { Header, Toggle, Sheet, Field, confirmDelete } from '../components/ui.js
 import { ACCENTS } from '../lib/defaults.js';
 import { dayKey } from '../lib/format.js';
 
-const MODS = [['finances', 'Finances'], ['epargne', 'Épargne'], ['sport', 'Sport'], ['etudes', 'Études'], ['prieres', 'Prières'], ['travail', 'Travail']];
+const MODS = [['finances', 'Finances'], ['epargne', 'Épargne'], ['factures', 'Factures et abonnements'], ['dettes', 'Dettes et prêts'], ['sport', 'Sport'], ['etudes', 'Études'], ['prieres', 'Prières'], ['travail', 'Travail'], ['carnet', 'Journal intime']];
 
 function ListEditor({ title, list, onChange }) {
   const [v, setV] = useState('');
@@ -98,6 +98,9 @@ export default function Personnaliser() {
           <Field label="Séances de sport / semaine"><input className="input" inputMode="numeric" value={settings.workoutGoal} onChange={(e) => saveSettings({ workoutGoal: Number(e.target.value) || 0 })} /></Field>
         </div>
         <Field label="Devise affichée"><input className="input" value={settings.currency} onChange={(e) => saveSettings({ currency: e.target.value })} /></Field>
+        <div className="col" style={{ gap: 6 }}><span className="strong" style={{ fontSize: 14 }}>Apparence</span>
+          <div className="seg">{[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, l]) => <button key={k} className={(settings.theme || 'auto') === k ? 'on' : ''} aria-pressed={(settings.theme || 'auto') === k} onClick={() => saveSettings({ theme: k })}>{l}</button>)}</div>
+        </div>
         <div className="row between"><span className="strong" style={{ fontSize: 14 }}>Couleur</span>
           <div className="row" style={{ gap: 10 }}>{ACCENTS.map((c) => <button key={c} className={'swatch' + (settings.accent === c ? ' on' : '')} style={{ background: c, color: c }} aria-label={`Couleur ${c}`} aria-pressed={settings.accent === c} onClick={() => saveSettings({ accent: c })} />)}</div>
         </div>

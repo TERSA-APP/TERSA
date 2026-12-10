@@ -22,6 +22,8 @@ const P = {
   download: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
   upload: <path d="M12 20V9M7 14l5-5 5 5M5 4h14" />,
   logout: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  alarm: <><circle cx="12" cy="13" r="7" /><path d="M12 10v3l2 2M5 4L2 7M19 4l3 3" /></>,
   piggy: <><path d="M5 11a7 6 0 0 1 12-3h2l-1 3 2 1v3h-2a7 6 0 0 1-3 3v2h-3v-1.5a8 8 0 0 1-3 0V20H6v-2.5A6 6 0 0 1 5 11z" /><path d="M14 10h.01" /></>
 };
 

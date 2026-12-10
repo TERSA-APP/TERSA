@@ -28,7 +28,7 @@ export default function Portail() {
       <div className="card row" style={{ padding: '12px 14px' }}>
         <span className="icon-btn dark" style={{ width: 46, height: 46 }}>MOI</span>
         <div className="grow"><p className="strong" style={{ fontSize: 15 }}>Mon portail</p><p className="small muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{isDemo ? 'Mode démo' : `${isAdmin ? 'Administrateur · seul à pouvoir inviter' : 'Membre'} · ${session?.user.email}`}</p></div>
-        <a href="#/personnaliser" className="btn sm" style={{ background: 'var(--accent-soft)', border: 'none', color: 'var(--accent)' }}>Personnaliser</a>
+        <a href="#/personnaliser" className="btn sm" style={{ background: 'var(--accent-soft)', border: 'none', color: 'var(--accent-ink)' }}>Personnaliser</a>
       </div>
 
       <form className="row" onSubmit={(e) => { e.preventDefault(); saveSettings({ name: name.trim() }); if (!isDemo) supabase.from('profiles').update({ display_name: name.trim() }).eq('id', session.user.id).then(() => {}); }}>
@@ -37,7 +37,7 @@ export default function Portail() {
       </form>
 
       <div className="soft row" style={{ alignItems: 'flex-start' }}>
-        <Icon name="lock" size={20} color="var(--accent)" style={{ flexShrink: 0, marginTop: 1 }} />
+        <Icon name="lock" size={20} color="var(--accent-ink)" style={{ flexShrink: 0, marginTop: 1 }} />
         <p style={{ fontSize: 13, lineHeight: 1.4 }}>Chaque portail est <b>séparé et privé</b> : vous ne voyez pas les données des invités, et ils ne voient pas les vôtres.</p>
       </div>
 

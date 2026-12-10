@@ -33,7 +33,7 @@ export default function Journal() {
           <button className="icon-btn" style={{ width: 40, height: 40 }} aria-label="Jour précédent" onClick={() => shift(-1)}><Icon name="left" size={18} /></button>
           <label className="col" style={{ alignItems: 'center', gap: 2 }}>
             <span className="strong" style={{ fontSize: 15 }}>{longDate(day + 'T12:00')}</span>
-            <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Choisir une date" style={{ border: 'none', color: 'var(--accent)', fontSize: 13, background: 'transparent', textAlign: 'center' }} />
+            <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Choisir une date" style={{ border: 'none', color: 'var(--accent-ink)', fontSize: 13, background: 'transparent', textAlign: 'center' }} />
           </label>
           <button className="icon-btn" style={{ width: 40, height: 40 }} aria-label="Jour suivant" onClick={() => shift(1)}><Icon name="right" size={18} /></button>
         </div>

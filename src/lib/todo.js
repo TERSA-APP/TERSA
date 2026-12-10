@@ -48,6 +48,15 @@ export function dayList({ settings, items, byKind }, day) {
       out.push({ key: 'work:' + w.id, type: 'work', label: w.data.task, cat: rubs.get(w.data.rubriqueId) || 'Travail', time: null, done: w.data.status === 'Terminé', source: w });
     });
   }
+  if (settings.modules.factures !== false) byKind('bill').forEach((b) => {
+    const d = b.data; if (d.active === false) return;
+    if (d.nextDue === day) out.push({ key: 'bill:' + b.id, type: 'bill', label: `Payer ${d.name}`, cat: 'Facture', time: atTime(day, d.time || '09:00'), done: false, source: b });
+    else if (d.paidFor === day) out.push({ key: 'bill:' + b.id + ':paid', type: 'bill', label: `Payer ${d.name}`, cat: 'Facture', time: atTime(day, d.time || '09:00'), done: true, source: b, paid: true });
+  });
+  if (settings.modules.dettes !== false) byKind('debt').forEach((x) => {
+    const d = x.data; if (d.settled || d.due !== day) return;
+    out.push({ key: 'debt:' + x.id, type: 'debt', label: d.direction === 'owed' ? `${d.person} doit vous rembourser` : `Rembourser ${d.person}`, cat: 'Dette', time: null, done: false, source: x });
+  });
   byKind('todo').forEach((t) => {
     if (!todoOn(t.data, day)) return;
     const key = `todo:${t.id}:${day}`;

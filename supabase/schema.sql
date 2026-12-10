@@ -260,3 +260,83 @@ create policy "items: modification" on public.items
 drop policy if exists "items: suppression" on public.items;
 create policy "items: suppression" on public.items
   for delete to authenticated using (user_id = auth.uid() and public.is_active());
+
+-- =====================================================================
+-- Rappels envoyés par le serveur (notifications push, application fermée)
+-- Les clés VAPID et le secret du déclencheur sont dans le coffre-fort
+-- (vault) sous les noms tersa_vapid_public, tersa_vapid_private,
+-- tersa_cron_secret. Ils ne sont JAMAIS écrits dans ce fichier.
+-- Fonction serveur : supabase/functions/send-reminders (verify_jwt = false,
+-- protégée par l'en-tête x-cron-secret). Déclenchement : pg_cron chaque minute.
+-- =====================================================================
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+create table if not exists public.push_subscriptions (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  endpoint text not null unique check (char_length(endpoint) <= 1000),
+  keys jsonb not null check (pg_column_size(keys) <= 2000),
+  user_agent text check (char_length(user_agent) <= 300),
+  created_at timestamptz not null default now()
+);
+alter table public.push_subscriptions enable row level security;
+drop policy if exists "abonnements: les miens" on public.push_subscriptions;
+create policy "abonnements: les miens" on public.push_subscriptions for all to authenticated
+  using (user_id = auth.uid() and public.is_active()) with check (user_id = auth.uid() and public.is_active());
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
+
+create table if not exists public.notification_queue (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  key text not null check (char_length(key) <= 200),
+  at timestamptz not null,
+  title text not null check (char_length(title) <= 200),
+  body text check (char_length(body) <= 300),
+  sent_at timestamptz,
+  unique (user_id, key)
+);
+create index if not exists notification_queue_due on public.notification_queue (at) where sent_at is null;
+alter table public.notification_queue enable row level security;
+drop policy if exists "file: la mienne" on public.notification_queue;
+create policy "file: la mienne" on public.notification_queue for all to authenticated
+  using (user_id = auth.uid() and public.is_active()) with check (user_id = auth.uid() and public.is_active());
+grant select, insert, update, delete on public.notification_queue to authenticated;
+
+create or replace function public.sync_notifications(p_items jsonb) returns int
+language plpgsql security invoker set search_path = public as $$
+declare n int;
+begin
+  if not public.is_active() then raise exception 'Accès inactif'; end if;
+  if jsonb_array_length(p_items) > 300 then raise exception 'Trop de rappels'; end if;
+  delete from notification_queue where user_id = auth.uid() and sent_at is null;
+  insert into notification_queue (key, at, title, body)
+  select left(i->>'key', 200), (i->>'at')::timestamptz, left(i->>'title', 200), left(i->>'body', 300)
+  from jsonb_array_elements(p_items) i
+  where (i->>'at')::timestamptz > now() - interval '5 minutes'
+  on conflict (user_id, key) do nothing;
+  get diagnostics n = row_count;
+  delete from notification_queue where user_id = auth.uid() and sent_at < now() - interval '7 days';
+  return n;
+end $$;
+revoke all on function public.sync_notifications(jsonb) from public, anon;
+grant execute on function public.sync_notifications(jsonb) to authenticated;
+
+create or replace function public.push_secrets() returns jsonb
+language sql security definer set search_path = public, vault as $$
+  select jsonb_object_agg(name, decrypted_secret) from vault.decrypted_secrets
+  where name in ('tersa_vapid_public', 'tersa_vapid_private', 'tersa_cron_secret');
+$$;
+revoke all on function public.push_secrets() from public, anon, authenticated;
+grant execute on function public.push_secrets() to service_role;
+grant select, update, delete on public.notification_queue to service_role;
+grant select, delete on public.push_subscriptions to service_role;
+grant select on public.profiles to service_role;
+
+-- Déclencheur (à créer une fois, après avoir mis les secrets dans le vault) :
+-- select cron.schedule('tersa-envoi-rappels', '* * * * *', $cron$
+--   select net.http_post(url := 'https://<REF>.supabase.co/functions/v1/send-reminders',
+--     headers := jsonb_build_object('Content-Type','application/json','x-cron-secret',
+--       (select decrypted_secret from vault.decrypted_secrets where name = 'tersa_cron_secret')),
+--     body := '{}'::jsonb, timeout_milliseconds := 20000);
+-- $cron$);

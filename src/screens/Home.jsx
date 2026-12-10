@@ -64,7 +64,7 @@ export default function Home() {
 
       {(isDemo || profile?.role === 'admin') && (
         <a href="#/admin" className="row between card tight" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <span className="row"><Icon name="lock" size={18} color="var(--accent)" /><span className="strong" style={{ fontSize: 14 }}>Administration</span></span>
+          <span className="row"><Icon name="lock" size={18} color="var(--accent-ink)" /><span className="strong" style={{ fontSize: 14 }}>Administration</span></span>
           <Icon name="right" size={18} color="var(--muted)" />
         </a>
       )}
@@ -84,7 +84,7 @@ export default function Home() {
 
       {m.prieres && (
         <a href="#/prieres" className="card row" style={{ textDecoration: 'none', color: 'inherit', padding: '12px 14px' }}>
-          <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name="moon" color="var(--accent)" /></span>
+          <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name="moon" color="var(--accent-ink)" /></span>
           {np ? (
             <span className="grow"><span className="small muted" style={{ display: 'block' }}>Prochaine prière · <span className="acc" style={{ fontWeight: 600 }}>{until(np.time, now)}</span></span><span className="strong" style={{ fontSize: 15 }}>{np.name} · {timeOf(np.time)}</span></span>
           ) : (
@@ -93,6 +93,12 @@ export default function Home() {
           <span className="pill">{settings.prayer.enabled ? 'Rappel actif' : 'Rappel coupé'}</span>
         </a>
       )}
+
+      <div className="grid3">
+        <a href="#/stats" className="card tight col" style={{ gap: 4, textDecoration: 'none', color: 'inherit', alignItems: 'center', textAlign: 'center' }}><Icon name="activity" size={20} color="var(--accent-ink)" /><span className="small strong">Statistiques</span></a>
+        {m.carnet && <a href="#/carnet" className="card tight col" style={{ gap: 4, textDecoration: 'none', color: 'inherit', alignItems: 'center', textAlign: 'center' }}><Icon name="edit" size={20} color="var(--accent-ink)" /><span className="small strong">Mon journal</span></a>}
+        {m.factures && <a href="#/factures" className="card tight col" style={{ gap: 4, textDecoration: 'none', color: 'inherit', alignItems: 'center', textAlign: 'center' }}><Icon name="wallet" size={20} color="var(--accent-ink)" /><span className="small strong">Factures</span></a>}
+      </div>
 
       <section className="col">
         <div className="row between"><h2 className="h2">À faire aujourd'hui <span className="muted small">{todo.filter((x) => x.done).length}/{todo.length}</span></h2><a href="#/afaire" className="link">Ma liste</a></div>

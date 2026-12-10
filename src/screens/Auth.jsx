@@ -40,7 +40,7 @@ export default function Auth() {
   return (
     <>
       <div className="auth-top">
-        <div className="row"><span style={{ width: 40, height: 40, borderRadius: 12, background: '#fff', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Plus Jakarta Sans'", fontSize: 22, fontWeight: 800 }}>T</span><span style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 26, fontWeight: 800 }}>Tersa</span></div>
+        <div className="row"><span style={{ width: 40, height: 40, borderRadius: 12, background: '#fff', color: 'var(--accent-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Plus Jakarta Sans'", fontSize: 22, fontWeight: 800 }}>T</span><span style={{ fontFamily: "'Plus Jakarta Sans'", fontSize: 26, fontWeight: 800 }}>Tersa</span></div>
         <h1 className="h1" style={{ fontSize: 26, color: '#fff' }}>{mode === 'signup' ? 'Créez votre portail' : mode === 'reset' ? 'Mot de passe oublié' : 'Bon retour !'}</h1>
         <p style={{ fontSize: 14, lineHeight: 1.45, color: '#DBE6FF' }}>{mode === 'signup' ? "Votre espace sera à vous seul : personne d'autre ne verra vos données." : 'Votre suivi quotidien : finances, épargne, sport, études, prières et travail.'}</p>
       </div>

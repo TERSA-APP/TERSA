@@ -5,6 +5,7 @@ import Icon from '../components/Icon.jsx';
 import Timeline from '../components/Timeline.jsx';
 import { Sheet, Field, Bar, Empty, confirmDelete } from '../components/ui.jsx';
 import { num, money, monthKey, monthLabel, shiftMonth } from '../lib/format.js';
+import { daysUntil } from '../lib/bills.js';
 import { accountBalances, ofMonth, sumOps, savingsOf, byDateDesc } from '../lib/calc.js';
 
 function AccountSheet({ account, onClose }) {
@@ -78,6 +79,8 @@ export default function Finances() {
   const inM = sumOps(ops, 'in'), outM = sumOps(ops, 'out');
   const pctOut = inM ? Math.round((outM / inM) * 100) : 0;
   const savings = savingsOf(items).total;
+  const billsSoon = byKind('bill').filter((b) => b.data.active !== false && daysUntil(b.data.nextDue) <= 7).length;
+  const debtsOpen = byKind('debt').filter((d) => !d.data.settled).length;
   const budgets = byKind('budget');
   const spentBy = (c) => ops.filter((o) => o.data.type === 'out' && o.data.category === c).reduce((s, o) => s + (Number(o.data.amount) || 0), 0);
   const byCat = settings.categoriesOut.map((c) => [c, spentBy(c)]).concat([['Autres', ops.filter((o) => o.data.type === 'out' && !settings.categoriesOut.includes(o.data.category)).reduce((s, o) => s + Number(o.data.amount || 0), 0)]]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
@@ -129,6 +132,12 @@ export default function Finances() {
           <span className="small" style={{ color: '#B9CCF5' }}>Voir mes objectifs →</span>
         </a>
       )}
+
+      <div className="grid3">
+        {settings.modules.factures && <a href="#/factures" className="card tight col" style={{ gap: 2, textDecoration: 'none', color: 'inherit' }}><span className="small muted">Factures</span><span className="strong" style={{ fontSize: 14 }}>{billsSoon ? `${billsSoon} à payer` : 'À jour'}</span></a>}
+        {settings.modules.dettes && <a href="#/dettes" className="card tight col" style={{ gap: 2, textDecoration: 'none', color: 'inherit' }}><span className="small muted">Dettes, prêts</span><span className="strong" style={{ fontSize: 14 }}>{debtsOpen} en cours</span></a>}
+        <a href="#/stats" className="card tight col" style={{ gap: 2, textDecoration: 'none', color: 'inherit' }}><span className="small muted">Graphiques</span><span className="strong" style={{ fontSize: 14 }}>Statistiques</span></a>
+      </div>
 
       {settings.modules.finances && (
         <>

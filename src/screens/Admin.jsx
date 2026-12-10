@@ -110,7 +110,7 @@ export default function Admin() {
           const on = p.active && !p.disabled;
           return (
             <div key={p.id} className="card row" style={{ padding: '10px 12px', opacity: on ? 1 : 0.8 }}>
-              <span style={{ width: 40, height: 40, borderRadius: 12, background: on ? '#EEF3FF' : 'var(--out-soft)', color: on ? 'var(--accent)' : 'var(--out)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, flexShrink: 0 }}>{nameOf(p)[0].toUpperCase()}</span>
+              <span style={{ width: 40, height: 40, borderRadius: 12, background: on ? 'var(--soft)' : 'var(--out-soft)', color: on ? 'var(--accent)' : 'var(--out)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, flexShrink: 0 }}>{nameOf(p)[0].toUpperCase()}</span>
               <div className="grow">
                 <p className="strong" style={{ fontSize: 14, overflowWrap: 'anywhere' }}>{nameOf(p)}</p>
                 <p className="small" style={{ fontWeight: 600, color: on ? 'var(--in)' : 'var(--out)' }}>{p.disabled ? 'Accès désactivé' : p.active ? `Active · depuis le ${fmtDate(p.created_at)}` : 'Inscrite sans code'}</p>

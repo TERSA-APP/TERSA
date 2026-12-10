@@ -5,9 +5,10 @@ import Icon from './Icon.jsx';
 import { Sheet, Field, Toggle, Empty } from './ui.jsx';
 import { askConfirm } from './confirm.jsx';
 import { dayList } from '../lib/todo.js';
+import { payBill } from '../lib/bills.js';
 import { dayKey, timeOf } from '../lib/format.js';
 
-const CAT_STYLE = { prayer: ['var(--accent-soft)', 'var(--accent)'], reminder: ['#EEF3FF', '#0B3B8C'], work: ['var(--out-soft)', 'var(--out)'], todo: ['#F1EBFF', '#6D28D9'] };
+const CAT_STYLE = { bill: ['#E3F4F1', '#0F766E'], debt: ['#FDF0DD', '#B45309'], prayer: ['var(--accent-soft)', 'var(--accent)'], reminder: ['var(--soft)', '#0B3B8C'], work: ['var(--out-soft)', 'var(--out)'], todo: ['#F1EBFF', '#6D28D9'] };
 
 export function TodoSheet({ todo, day, onClose }) {
   const { add, update, remove, notify } = useStore();
@@ -67,6 +68,11 @@ export default function TodoList({ day = dayKey(), limit, compact }) {
     if (it.type === 'prayer') {
       if (it.log) await remove(it.log.id);
       else { const now = new Date(); await add('prayer', { day, key: it.prayerKey, name: it.prayerName, date: (day === dayKey() ? now : it.time).toISOString() }); }
+    } else if (it.type === 'bill') {
+      if (it.paid) return;
+      if (await askConfirm(`Marquer « ${it.source.data.name} » comme payée ? Une sortie d'argent sera ajoutée.`, 'Payée', false)) await payBill(store, it.source);
+    } else if (it.type === 'debt') {
+      location.hash = '#/dettes';
     } else if (it.type === 'work') {
       await update(it.source.id, { ...it.source.data, status: it.done ? 'À faire' : 'Terminé' });
     } else {
@@ -76,6 +82,8 @@ export default function TodoList({ day = dayKey(), limit, compact }) {
   };
   const open = (it) => {
     if (it.type === 'todo') setSheet({ todo: it.source });
+    else if (it.type === 'bill') location.hash = '#/factures';
+    else if (it.type === 'debt') location.hash = '#/dettes';
     else if (it.type === 'prayer') location.hash = '#/prieres';
     else openAdd(null, it.source);
   };

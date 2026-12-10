@@ -32,5 +32,10 @@ Langue de l'interface et des échanges : **français**. Couleurs : **bleu et bla
 - Limite 100 Ko par élément, CSP dans `index.html`, export CSV protégé contre les formules.
 - À régler dans le tableau de bord Supabase : mot de passe ≥ 8 caractères, protection des mots de passe piratés.
 
+## Fonctions ajoutées (10/12/2026)
+- Statistiques (`#/stats`, composant `BarChart`), Factures et abonnements (`#/factures`, kind `bill`), Dettes et prêts (`#/dettes`, kind `debt`), Journal intime (`#/carnet`, kind `note`), mode sombre (`settings.theme` auto/clair/sombre, variables CSS `[data-theme=dark]`).
+- Rappels push serveur : l'appli envoie les rappels des 14 prochains jours (`sync_notifications`), pg_cron appelle chaque minute la fonction `send-reminders` (clés VAPID dans le vault). Sur iPhone : seulement si Tersa est installée sur l'écran d'accueil (iOS 16.4+).
+- Alarme : une web app ne peut pas régler l'Horloge du téléphone ; on propose un .ics avec alarme (iPhone + Android), un lien d'alarme Android (intent SET_ALARM) et une sonnerie WebAudio quand l'appli est ouverte.
+
 ## Tester
 `npm run build` ; `VITE_DEMO=1 npx vite build` pour une version démo ; contrôler chaque écran sur 320/360/375/390 px sans débordement.

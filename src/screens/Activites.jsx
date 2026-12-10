@@ -6,13 +6,13 @@ import Timeline from '../components/Timeline.jsx';
 import { Sheet, Field, Bar, Empty, confirmDelete } from '../components/ui.jsx';
 import { duration, weekStart, dayKey, pad, timeOf } from '../lib/format.js';
 import { ofWeek, sumMinutes, byDateDesc } from '../lib/calc.js';
-import { upcoming } from '../lib/reminders.js';
+import { allUpcoming } from '../lib/reminders.js';
 import { RUBRIQUE_COLORS } from '../lib/defaults.js';
 
 function NextReminder({ category }) {
   const { settings, byKind } = useStore();
   const { openAdd } = useUI();
-  const n = upcoming(settings, byKind('reminder'), new Date(), 24 * 14, byKind('prayerSlot')).find((e) => e.category === category);
+  const n = allUpcoming(settings, byKind, new Date(), 24 * 14).find((e) => e.category === category);
   return (
     <button className="card-blue row" style={{ padding: 14, gap: 12, border: 'none', textAlign: 'left', flexDirection: 'row', borderRadius: 18 }} onClick={() => openAdd('reminder', null, { rcat: category, title: '' })}>
       <Icon name="bell" color="#fff" />

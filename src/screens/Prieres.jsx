@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { useUI } from '../App.jsx';
 import Icon from '../components/Icon.jsx';
 import { Field, Toggle, Empty, Sheet, confirmDelete } from '../components/ui.jsx';
 import { prayerEvents, METHODS } from '../lib/prayer.js';
-import { upcoming, nextOccurrence, REPEATS } from '../lib/reminders.js';
+import { allUpcoming, nextOccurrence, REPEATS } from '../lib/reminders.js';
 import { CITIES } from '../lib/defaults.js';
+import { addToCalendar, androidAlarm, isAndroid, ring } from '../lib/alarm.js';
+import { pushStatus, enablePush, disablePush, isIOS, isStandalone } from '../lib/push.js';
 import { dayKey, timeOf, weekStart } from '../lib/format.js';
 
-const CAT_COLOR = { 'À faire': '#7C3AED', Prière: 'var(--accent)', Sport: '#0B3B8C', Travail: '#C2410C', Étude: '#0369A1', Finances: '#157F3D', Épargne: '#0B1F4D', Autre: '#4B5A7A' };
+const CAT_COLOR = { Facture: '#0F766E', Dette: '#B45309', 'À faire': '#7C3AED', Prière: 'var(--accent)', Sport: '#0B3B8C', Travail: '#C2410C', Étude: '#0369A1', Finances: '#157F3D', Épargne: '#0B1F4D', Autre: '#4B5A7A' };
 // Lundi en premier ; valeurs = getDay() (0 = dimanche)
 const DAYS = [[1, 'L'], [2, 'M'], [3, 'M'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -105,12 +107,44 @@ function AutoSettings() {
   );
 }
 
+function PushCard() {
+  const { isDemo, settings, saveSettings, notify } = useStore();
+  const [st, setSt] = useState('…');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { pushStatus().then(setSt).catch(() => setSt('unsupported')); }, []);
+  const on = async () => { setBusy(true); try { await enablePush(); setSt('on'); notify('Rappels activés sur ce téléphone'); } catch (e) { notify(e.message, 'err'); setSt(await pushStatus().catch(() => 'off')); } setBusy(false); };
+  const off = async () => { setBusy(true); try { await disablePush(); setSt('off'); notify('Rappels désactivés sur ce téléphone'); } catch (e) { notify(e.message, 'err'); } setBusy(false); };
+  const iosHint = isIOS() && !isStandalone();
+  return (
+    <div className="card col" style={{ gap: 10 }}>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <Icon name="bell" color="var(--accent-ink)" style={{ flexShrink: 0, marginTop: 2 }} />
+        <div className="grow">
+          <p className="strong" style={{ fontSize: 15 }}>Rappels sur ce téléphone</p>
+          <p className="small muted" style={{ lineHeight: 1.45 }}>
+            {st === 'on' ? 'Actifs : le téléphone sonne même quand Tersa est fermé (sauf en mode silencieux).'
+              : isDemo ? 'Disponible avec votre compte en ligne.'
+              : iosHint ? "Sur iPhone : installez d'abord Tersa sur l'écran d'accueil (Partager › Sur l'écran d'accueil), puis ouvrez-le depuis l'icône."
+              : st === 'denied' ? 'Notifications bloquées : autorisez-les dans les réglages du téléphone pour ce site.'
+              : st === 'unsupported' ? 'Ce navigateur ne gère pas les rappels en arrière-plan.'
+              : 'Recevez vos rappels même quand Tersa est fermé et le téléphone verrouillé.'}
+          </p>
+        </div>
+      </div>
+      {!isDemo && st !== 'unsupported' && st !== 'denied' && !iosHint && (st === 'on'
+        ? <button className="btn sm" disabled={busy} onClick={off}>Désactiver sur ce téléphone</button>
+        : <button className="btn primary" disabled={busy} onClick={on}>{busy ? 'Activation…' : 'Activer les rappels'}</button>)}
+      <div className="row between"><span className="small">Sonnerie quand Tersa est ouvert</span><Toggle on={settings.ringInApp !== false} label="Sonnerie dans l'application" onChange={(v) => { saveSettings({ ringInApp: v }); if (v) ring(1); }} /></div>
+      <p className="xs muted" style={{ lineHeight: 1.45 }}>Pour une vraie sonnerie de réveil : touchez l'icône calendrier d'un rappel ci-dessous (le calendrier du téléphone sonnera){isAndroid() ? ", ou l'icône réveil pour créer une alarme dans l'Horloge" : ''}.</p>
+    </div>
+  );
+}
+
 export default function Prieres() {
   const { settings, saveSettings, byKind, add, remove, update } = useStore();
   const { openAdd } = useUI();
   const [sheet, setSheet] = useState(null);
   const [showMore, setShowMore] = useState(false);
-  const [perm, setPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
   const now = new Date();
   const p = settings.prayer;
   const slots = byKind('prayerSlot').sort((a, b) => String(a.data.time).localeCompare(String(b.data.time)));
@@ -121,14 +155,9 @@ export default function Prieres() {
   const nextKey = events.find((t) => t.time > now)?.key;
   const weekDone = logs.filter((l) => new Date(l.data.date) >= weekStart()).length;
   const reminders = byKind('reminder');
-  const list = upcoming(settings, reminders, now, 72, slots, byKind('todo')).slice(0, 8);
+  const list = allUpcoming(settings, byKind, now, 72).slice(0, 8);
   const otherDays = slots.filter((s) => !events.some((e) => e.key === s.id));
 
-  const askPerm = async () => {
-    if (typeof Notification === 'undefined') return;
-    const r = await Notification.requestPermission();
-    setPerm(r);
-  };
   const toggleDone = async (t) => {
     const d = doneToday(t.key);
     if (d) await remove(d.id); else await add('prayer', { day: today, key: t.key, name: t.name, date: (t.time < now ? now : t.time).toISOString() });
@@ -142,15 +171,7 @@ export default function Prieres() {
     <main className="screen">
       <h1 className="h1">Prières et rappels</h1>
 
-      {perm !== 'granted' && perm !== 'unsupported' && (
-        <div className="soft row" style={{ alignItems: 'flex-start' }}>
-          <Icon name="bell" color="var(--accent)" style={{ flexShrink: 0, marginTop: 2 }} />
-          <div className="grow col" style={{ gap: 8 }}>
-            <p style={{ fontSize: 13, lineHeight: 1.4 }}>Autorisez les notifications pour recevoir vos rappels sur ce téléphone.</p>
-            <button className="btn primary sm" onClick={askPerm} disabled={perm === 'denied'}>{perm === 'denied' ? 'Bloquées : autorisez-les dans les réglages du navigateur' : 'Activer les notifications'}</button>
-          </div>
-        </div>
-      )}
+      <PushCard />
 
       {settings.modules.prieres && (
         <section className="col">
@@ -218,7 +239,11 @@ export default function Prieres() {
         {list.length ? list.map((e) => (
           <div key={e.key} className="item">
             <span className="xs strong" style={{ color: '#fff', background: CAT_COLOR[e.category] || CAT_COLOR.Autre, padding: '4px 6px', borderRadius: 8, width: 64, textAlign: 'center', flexShrink: 0 }}>{e.category}</span>
-            <span className="grow"><span className="t" style={{ display: 'block' }}>{e.title}</span><span className="small muted">{dayKey(e.eventTime) === today ? "Aujourd'hui" : e.eventTime.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })} · {timeOf(e.eventTime)}{e.before ? ` · ${e.before >= 60 ? (e.before === 1440 ? '1 jour' : e.before / 60 + ' h') : e.before + ' min'} avant` : ''}</span></span>
+            <span className="grow" style={{ minWidth: 0 }}><span className="t" style={{ display: 'block' }}>{e.title}</span><span className="small muted">{dayKey(e.eventTime) === today ? "Aujourd'hui" : e.eventTime.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })} · {timeOf(e.eventTime)}{e.before ? ` · ${e.before >= 60 ? (e.before === 1440 ? '1 jour' : e.before / 60 + ' h') : e.before + ' min'} avant` : ''}</span></span>
+            <span className="row" style={{ gap: 4, flexShrink: 0 }}>
+              {isAndroid() && <button className="icon-btn" style={{ width: 36, height: 36, borderRadius: 10 }} aria-label={`Créer une alarme : ${e.title}`} title="Créer une alarme" onClick={() => androidAlarm(e)}><Icon name="alarm" size={17} /></button>}
+              <button className="icon-btn" style={{ width: 36, height: 36, borderRadius: 10 }} aria-label={`Ajouter au calendrier avec alarme : ${e.title}`} title="Ajouter au calendrier" onClick={() => addToCalendar(e)}><Icon name="calendar" size={17} /></button>
+            </span>
           </div>
         )) : <Empty>Aucun rappel dans les 3 prochains jours.</Empty>}
       </section>

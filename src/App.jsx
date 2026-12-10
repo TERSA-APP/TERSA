@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useStore } from './lib/store.jsx';
-import { upcoming, fireDue } from './lib/reminders.js';
+import { allUpcoming, fireDue } from './lib/reminders.js';
+import { ring, unlockAudio } from './lib/alarm.js';
+import { syncQueue } from './lib/push.js';
 import Icon from './components/Icon.jsx';
 import AddSheet from './components/AddSheet.jsx';
 import Home from './screens/Home.jsx';
@@ -13,6 +15,10 @@ import Portail from './screens/Portail.jsx';
 import Personnaliser from './screens/Personnaliser.jsx';
 import Admin from './screens/Admin.jsx';
 import Todo from './screens/Todo.jsx';
+import Stats from './screens/Stats.jsx';
+import Factures from './screens/Factures.jsx';
+import Dettes from './screens/Dettes.jsx';
+import Carnet from './screens/Carnet.jsx';
 import Auth, { Pending } from './screens/Auth.jsx';
 
 const UICtx = createContext(null);
@@ -47,24 +53,43 @@ export default function App() {
   useEffect(() => {
     const r = document.documentElement.style;
     r.setProperty('--accent', settings.accent);
-    r.setProperty('--accent-soft', `color-mix(in srgb, ${settings.accent} 11%, white)`);
+    r.setProperty('--accent-soft', `color-mix(in srgb, ${settings.accent} var(--soft-pct), var(--soft-base))`);
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', settings.accent);
   }, [settings.accent]);
 
+  // Les navigateurs n'autorisent le son qu'après un premier toucher
+  useEffect(() => { const u = () => unlockAudio(); window.addEventListener('pointerdown', u, { once: true }); return () => window.removeEventListener('pointerdown', u); }, []);
+
+  // Thème clair / sombre / automatique (suit le téléphone)
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => { document.documentElement.dataset.theme = settings.theme === 'dark' || (settings.theme !== 'light' && mq.matches) ? 'dark' : 'light'; };
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [settings.theme]);
+
   // Vérifie les rappels chaque minute pendant que Tersa est ouvert
-  const reminders = useMemo(() => items.filter((x) => x.kind === 'reminder'), [items]);
-  const slots = useMemo(() => items.filter((x) => x.kind === 'prayerSlot'), [items]);
-  const todos = useMemo(() => items.filter((x) => x.kind === 'todo'), [items]);
+  const remItems = useMemo(() => items.filter((x) => ['reminder', 'prayerSlot', 'todo', 'bill', 'debt'].includes(x.kind)), [items]);
   useEffect(() => {
     if (!ready) return;
     const tick = async () => {
-      const due = await fireDue(upcoming(settings, reminders, new Date(), 2, slots, todos));
-      if (due.length && document.visibilityState === 'visible') notify(`Rappel : ${due[0].title}`);
+      const bk = (k) => remItems.filter((x) => x.kind === k);
+      const due = await fireDue(allUpcoming(settings, bk, new Date(), 2));
+      if (due.length && document.visibilityState === 'visible') { notify(`Rappel : ${due[0].title}`); if (settings.ringInApp !== false) ring(); }
     };
     tick();
     const t = setInterval(tick, 30000);
     return () => clearInterval(t);
-  }, [ready, settings, reminders, slots, todos, notify]);
+  }, [ready, settings, remItems, notify]);
+
+  // Le serveur reçoit les rappels des 14 prochains jours (envoi même application fermée)
+  useEffect(() => {
+    if (!ready || isDemo || !session) return;
+    const t = setTimeout(() => { const bk = (k) => remItems.filter((x) => x.kind === k); syncQueue(settings, bk).catch(() => {}); }, 1500);
+    return () => clearTimeout(t);
+  }, [ready, isDemo, session, settings, remItems]);
+
 
   if (!isDemo && !ready) return <div className="app"><p className="empty" style={{ paddingTop: 120 }}>Chargement…</p></div>;
   if (!isDemo && !session) return <div className="app"><Auth />{toast && <div className={'toast ' + toast.kind}>{toast.msg}</div>}</div>;
@@ -82,10 +107,14 @@ export default function App() {
     case 'personnaliser': Screen = Personnaliser; break;
     case 'admin': Screen = Admin; break;
     case 'afaire': Screen = Todo; break;
+    case 'stats': Screen = Stats; break;
+    case 'factures': Screen = Factures; break;
+    case 'dettes': Screen = Dettes; break;
+    case 'carnet': Screen = Carnet; break;
     default: Screen = Home;
   }
   const active = route.split('/')[0];
-  const navKey = active === 'epargne' ? 'finances' : NAV.some(([n]) => n === active) ? active : ['journal', 'portail', 'personnaliser', 'admin', 'afaire'].includes(active) ? '' : 'accueil';
+  const navKey = ['epargne', 'factures', 'dettes'].includes(active) ? 'finances' : NAV.some(([n]) => n === active) ? active : ['journal', 'portail', 'personnaliser', 'admin', 'afaire', 'stats', 'carnet'].includes(active) ? '' : 'accueil';
   const defaultType = m.finances ? 'out' : m.sport ? 'workout' : m.etudes ? 'study' : m.travail ? 'work' : 'reminder';
 
   return (

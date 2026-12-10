@@ -27,7 +27,7 @@ export function nextOccurrence(r, from = new Date()) {
 }
 
 // Liste des rappels à venir (prières + rappels personnels), triés
-export function upcoming(settings, reminders, now = new Date(), hours = 48, slots = [], todos = []) {
+export function upcoming(settings, reminders, now = new Date(), hours = 48, slots = [], todos = [], extra = {}) {
   const end = now.getTime() + hours * 3600000;
   const out = [];
   if (settings.modules.prieres && settings.prayer.enabled) {
@@ -37,7 +37,9 @@ export function upcoming(settings, reminders, now = new Date(), hours = 48, slot
         if (!p.active) return;
         const at = new Date(p.time.getTime() - p.before * 60000);
         if (p.time.getTime() >= now.getTime() - 60000 && at.getTime() <= end) {
-          out.push({ key: `priere:${dayKey(p.time)}:${p.key}`, category: 'Prière', title: `${p.name} à ${fmt(p.time)}`, at, eventTime: p.time, before: p.before });
+          const days = p.slot?.data.days;
+          const rrule = p.auto || !days || days.length === 7 || !days.length ? 'FREQ=DAILY' : 'FREQ=WEEKLY;BYDAY=' + days.map((x) => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][x]).join(',');
+          out.push({ key: `priere:${dayKey(p.time)}:${p.key}`, category: 'Prière', title: `${p.name} à ${fmt(p.time)}`, at, eventTime: p.time, before: p.before, rrule });
         }
       });
     }
@@ -47,8 +49,29 @@ export function upcoming(settings, reminders, now = new Date(), hours = 48, slot
     const t = nextOccurrence(r.data, now);
     if (!t) return;
     const at = new Date(t.getTime() - (Number(r.data.before) || 0) * 60000);
-    if (at.getTime() <= end) out.push({ key: `rappel:${r.id}:${t.getTime()}`, id: r.id, category: r.data.category || 'Autre', title: r.data.title, at, eventTime: t, before: r.data.before, repeat: r.data.repeat });
+    const rrule = { daily: 'FREQ=DAILY', weekly: 'FREQ=WEEKLY', monthly: 'FREQ=MONTHLY' }[r.data.repeat];
+    if (at.getTime() <= end) out.push({ key: `rappel:${r.id}:${t.getTime()}`, id: r.id, category: r.data.category || 'Autre', title: r.data.title, at, eventTime: t, before: Number(r.data.before) || 0, repeat: r.data.repeat, rrule });
   });
+  // Factures : quelques jours avant + le jour même
+  if (settings.modules.factures !== false) (extra.bills || []).forEach((b) => {
+    const d = b.data; if (d.active === false || !d.nextDue) return;
+    const [h, m] = (d.time || '09:00').split(':').map(Number);
+    const due = new Date(d.nextDue + 'T00:00'); due.setHours(h, m, 0, 0);
+    const pts = [[0, 'day']]; if (Number(d.remindDays) > 0) pts.unshift([Number(d.remindDays), 'pre']);
+    pts.forEach(([days, tag]) => {
+      const at = new Date(due.getTime() - days * 864e5);
+      if (at.getTime() >= now.getTime() - 15 * 60000 && at.getTime() <= end)
+        out.push({ key: `bill:${b.id}:${d.nextDue}:${tag}`, category: 'Facture', title: days ? `${d.name} à payer dans ${days} jour${days > 1 ? 's' : ''}` : `${d.name} à payer aujourd'hui`, at, eventTime: due, before: 0 });
+    });
+  });
+  // Dettes et prêts : le jour de l'échéance
+  if (settings.modules.dettes !== false) (extra.debts || []).forEach((x) => {
+    const d = x.data; if (d.settled || !d.due || d.remind === false) return;
+    const at = new Date(d.due + 'T09:00');
+    if (at.getTime() >= now.getTime() - 15 * 60000 && at.getTime() <= end)
+      out.push({ key: `debt:${x.id}:${d.due}`, category: 'Dette', title: d.direction === 'owed' ? `${d.person} doit vous rembourser` : `Rembourser ${d.person}`, at, eventTime: at, before: 0 });
+  });
+
   // Tâches « À faire » avec rappel + récapitulatif quotidien
   for (let d = 0; d < 2; d++) {
     const day = new Date(now); day.setDate(day.getDate() + d);
@@ -58,7 +81,7 @@ export function upcoming(settings, reminders, now = new Date(), hours = 48, slot
       const [h, m] = t.data.time.split(':').map(Number);
       const ev = new Date(day); ev.setHours(h, m, 0, 0);
       const at = new Date(ev.getTime() - (Number(t.data.before) || 0) * 60000);
-      if (ev.getTime() >= now.getTime() - 60000 && at.getTime() <= end) out.push({ key: `todo:${t.id}:${dk}`, category: 'À faire', title: t.data.title, at, eventTime: ev, before: Number(t.data.before) || 0 });
+      if (ev.getTime() >= now.getTime() - 60000 && at.getTime() <= end) out.push({ key: `todo:${t.id}:${dk}`, category: 'À faire', title: t.data.title, at, eventTime: ev, before: Number(t.data.before) || 0, rrule: t.data.repeat === 'daily' ? 'FREQ=DAILY' : undefined });
     });
     const rc = settings.todo;
     if (rc?.recap && rc.recapTime) {
@@ -86,11 +109,16 @@ export async function fireDue(list, now = new Date()) {
     try {
       if ('Notification' in window && Notification.permission === 'granted') {
         const reg = await navigator.serviceWorker?.getRegistration();
-        if (reg) await reg.showNotification(`Tersa · ${e.title}`, { body, icon: './icon-192.png', badge: './icon-192.png', tag: e.key });
+        if (reg) await reg.showNotification(`Tersa · ${e.title}`, { body, icon: './icon-192.png', badge: './icon-192.png', tag: e.key, renotify: true, requireInteraction: true, vibrate: [300, 150, 300, 150, 600] });
         else new Notification(`Tersa · ${e.title}`, { body });
       }
     } catch { /* notification refusée */ }
   }
   localStorage.setItem(SEEN, JSON.stringify([...s].slice(-300)));
   return due;
+}
+
+// Tous les rappels à venir, à partir des données de l'utilisateur
+export function allUpcoming(settings, byKind, now = new Date(), hours = 48) {
+  return upcoming(settings, byKind('reminder'), now, hours, byKind('prayerSlot'), byKind('todo'), { bills: byKind('bill'), debts: byKind('debt') });
 }
