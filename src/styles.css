@@ -137,3 +137,13 @@ a { color: var(--accent); }
 .timer { font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-size: 48px; font-weight: 800; text-align: center; color: var(--accent); letter-spacing: 1px; }
 .auth-top { background: var(--accent); color: #fff; padding: 44px 24px 30px; border-radius: 0 0 32px 32px; display: flex; flex-direction: column; gap: 14px; }
 @media (min-width: 600px) { .app { box-shadow: 0 0 0 1px var(--line); background: var(--bg); } }
+
+/* --- Téléphones : pas de zoom automatique, rien ne dépasse de l'écran --- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { overflow-x: hidden; max-width: 100%; }
+/* iOS zoome sur tout champ dont le texte fait moins de 16px */
+input:not(.amount-input), select, textarea { font-size: 16px !important; }
+* { min-width: 0; }
+img, svg { max-width: 100%; }
+.app { width: 100%; overflow-x: clip; }
+button, a { touch-action: manipulation; }

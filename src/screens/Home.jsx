@@ -64,7 +64,7 @@ export default function Home() {
 
       {(isDemo || profile?.role === 'admin') && (
         <a href="#/admin" className="row between card tight" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <span className="row"><Icon name="lock" size={18} color="var(--accent)" /><span className="strong" style={{ fontSize: 14 }}>Administration</span><span className="small muted">· gérer les personnes</span></span>
+          <span className="row"><Icon name="lock" size={18} color="var(--accent)" /><span className="strong" style={{ fontSize: 14 }}>Administration</span></span>
           <Icon name="right" size={18} color="var(--muted)" />
         </a>
       )}

@@ -156,12 +156,16 @@ export default function AddSheet({ initialType = 'out', item, preset = {}, onClo
             <div className="col">
               <span className="field">Exercices</span>
               {f.exercises.map((r, i) => (
-                <div key={i} className="row" style={{ gap: 6 }}>
-                  <input className="input grow" placeholder="Exercice" value={r.name} onChange={exo(i, 'name')} style={{ minWidth: 0 }} />
-                  <input className="input" placeholder="Séries" inputMode="numeric" value={r.sets} onChange={exo(i, 'sets')} style={{ width: 62, padding: '0 8px' }} />
-                  <input className="input" placeholder="Rép." inputMode="numeric" value={r.reps} onChange={exo(i, 'reps')} style={{ width: 56, padding: '0 8px' }} />
-                  <input className="input" placeholder="kg" inputMode="decimal" value={r.weight} onChange={exo(i, 'weight')} style={{ width: 56, padding: '0 8px' }} />
-                  <button type="button" className="icon-btn" style={{ width: 36, height: 36 }} aria-label="Retirer l'exercice" onClick={() => setF((x) => ({ ...x, exercises: x.exercises.filter((_, j) => j !== i) }))}><Icon name="close" size={16} /></button>
+                <div key={i} className="card tight col" style={{ gap: 6 }}>
+                  <div className="row" style={{ gap: 6 }}>
+                    <input className="input grow" placeholder="Nom de l'exercice" aria-label="Nom de l'exercice" value={r.name} onChange={exo(i, 'name')} />
+                    <button type="button" className="icon-btn" style={{ width: 40, height: 40 }} aria-label="Retirer l'exercice" onClick={() => setF((x) => ({ ...x, exercises: x.exercises.filter((_, j) => j !== i) }))}><Icon name="close" size={16} /></button>
+                  </div>
+                  <div className="grid3">
+                    <input className="input" placeholder="Séries" aria-label="Séries" inputMode="numeric" value={r.sets} onChange={exo(i, 'sets')} />
+                    <input className="input" placeholder="Rép." aria-label="Répétitions" inputMode="numeric" value={r.reps} onChange={exo(i, 'reps')} />
+                    <input className="input" placeholder="kg" aria-label="Poids en kg" inputMode="decimal" value={r.weight} onChange={exo(i, 'weight')} />
+                  </div>
                 </div>
               ))}
               <button type="button" className="btn dashed sm" onClick={() => setF((x) => ({ ...x, exercises: [...x.exercises, { name: '', sets: '', reps: '', weight: '' }] }))}>+ Ajouter un exercice</button>

@@ -100,9 +100,9 @@ export default function Admin() {
         : <button className="btn primary" style={{ height: 52 }} disabled={busy || max === null} onClick={() => setInviting(true)}>+ Inviter une personne</button>}
 
       <section className="col">
-        <div className="row between">
+        <div className="col" style={{ gap: 8 }}>
           <h2 className="h2">Personnes</h2>
-          <div className="row" style={{ gap: 4 }}>
+          <div className="row wrap" style={{ gap: 6 }}>
             {[['all', 'Toutes'], ['on', 'Actives'], ['off', 'Désactivées']].map(([k, l]) => <button key={k} className={'chip' + (filter === k ? ' on' : '')} style={{ height: 32, padding: '0 10px', fontSize: 12 }} onClick={() => setFilter(k)}>{l}</button>)}
           </div>
         </div>
@@ -112,7 +112,7 @@ export default function Admin() {
             <div key={p.id} className="card row" style={{ padding: '10px 12px', opacity: on ? 1 : 0.8 }}>
               <span style={{ width: 40, height: 40, borderRadius: 12, background: on ? '#EEF3FF' : 'var(--out-soft)', color: on ? 'var(--accent)' : 'var(--out)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, flexShrink: 0 }}>{nameOf(p)[0].toUpperCase()}</span>
               <div className="grow">
-                <p className="strong" style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(p)}</p>
+                <p className="strong" style={{ fontSize: 14, overflowWrap: 'anywhere' }}>{nameOf(p)}</p>
                 <p className="small" style={{ fontWeight: 600, color: on ? 'var(--in)' : 'var(--out)' }}>{p.disabled ? 'Accès désactivé' : p.active ? `Active · depuis le ${fmtDate(p.created_at)}` : 'Inscrite sans code'}</p>
               </div>
               <Toggle on={on} label={`${on ? 'Désactiver' : 'Activer'} l'accès de ${nameOf(p)}`} onChange={(v) => run(admin.setDisabled(p.id, !v), v ? 'Accès activé' : 'Accès désactivé')} />
