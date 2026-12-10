@@ -21,7 +21,7 @@ Chaque personne invitée a son propre portail privé.
 1. Créez un dépôt GitHub `tersa` et envoyez-y ce dossier.
 2. **Settings › Secrets and variables › Actions** : ajoutez `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`.
 3. **Settings › Pages › Source : GitHub Actions**.
-4. Chaque envoi sur `main` publie le site à l'adresse `https://VOTRE-NOM.github.io/tersa/`.
+4. Chaque envoi sur `main` publie le site à l'adresse `https://emmanuelbonmane1-eng.github.io/TERSA/ (attention aux majuscules : même nom que le dépôt)`.
 
 ### 3. Premier compte = administrateur
 Ouvrez le site, choisissez **Créer mon portail** et laissez le code d'invitation vide :
