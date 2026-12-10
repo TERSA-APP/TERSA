@@ -122,12 +122,12 @@ function PushCard() {
         <div className="grow">
           <p className="strong" style={{ fontSize: 15 }}>Rappels sur ce téléphone</p>
           <p className="small muted" style={{ lineHeight: 1.45 }}>
-            {st === 'on' ? 'Actifs : le téléphone sonne même quand Tersa est fermé (sauf en mode silencieux).'
+            {st === 'on' ? 'Actifs : vos rappels sonnent même téléphone verrouillé et Tersa fermé. Pour les couper, mettez simplement le téléphone en silencieux.'
               : isDemo ? 'Disponible avec votre compte en ligne.'
               : iosHint ? "Sur iPhone : installez d'abord Tersa sur l'écran d'accueil (Partager › Sur l'écran d'accueil), puis ouvrez-le depuis l'icône."
               : st === 'denied' ? 'Notifications bloquées : autorisez-les dans les réglages du téléphone pour ce site.'
               : st === 'unsupported' ? 'Ce navigateur ne gère pas les rappels en arrière-plan.'
-              : 'Recevez vos rappels même quand Tersa est fermé et le téléphone verrouillé.'}
+              : 'Activez-les pour que vos rappels sonnent même téléphone verrouillé et Tersa fermé.'}
           </p>
         </div>
       </div>
@@ -135,7 +135,6 @@ function PushCard() {
         ? <button className="btn sm" disabled={busy} onClick={off}>Désactiver sur ce téléphone</button>
         : <button className="btn primary" disabled={busy} onClick={on}>{busy ? 'Activation…' : 'Activer les rappels'}</button>)}
       <div className="row between"><span className="small">Sonnerie quand Tersa est ouvert</span><Toggle on={settings.ringInApp !== false} label="Sonnerie dans l'application" onChange={(v) => { saveSettings({ ringInApp: v }); if (v) ring(1); }} /></div>
-      <p className="xs muted" style={{ lineHeight: 1.45 }}>Pour une vraie sonnerie de réveil : touchez l'icône calendrier d'un rappel ci-dessous (le calendrier du téléphone sonnera){isAndroid() ? ", ou l'icône réveil pour créer une alarme dans l'Horloge" : ''}.</p>
     </div>
   );
 }
