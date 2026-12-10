@@ -13,9 +13,9 @@ export const REPEATS = [
 export function nextOccurrence(r, from = new Date()) {
   const base = new Date(r.datetime);
   if (isNaN(base)) return null;
-  const before = (Number(r.before) || 0) * 60000;
   let t = new Date(base);
-  const ok = (x) => x.getTime() - before >= from.getTime() - 60000;
+  // l'événement lui-même ne doit pas être passé (l'alerte « avant » peut l'être : on sonne alors à l'heure)
+  const ok = (x) => x.getTime() >= from.getTime() - 60000;
   if (r.repeat === 'none' || !r.repeat) return ok(t) ? t : null;
   let guard = 0;
   while (!ok(t) && guard++ < 1000) {
@@ -26,20 +26,27 @@ export function nextOccurrence(r, from = new Date()) {
   return t;
 }
 
+// Heure de l'alerte : « X min avant » ; si ce moment est déjà passé, on sonne à l'heure de l'événement
+function alertAt(ev, beforeMin, now) {
+  const at = new Date(ev.getTime() - (Number(beforeMin) || 0) * 60000);
+  return at.getTime() < now.getTime() ? { at: new Date(ev), before: 0 } : { at, before: Number(beforeMin) || 0 };
+}
+
 // Liste des rappels à venir (prières + rappels personnels), triés
 export function upcoming(settings, reminders, now = new Date(), hours = 48, slots = [], todos = [], extra = {}) {
   const end = now.getTime() + hours * 3600000;
+  const nDays = Math.ceil(hours / 24) + 1;
   const out = [];
   if (settings.modules.prieres && settings.prayer.enabled) {
-    for (let d = 0; d < 2; d++) {
+    for (let d = 0; d < nDays; d++) {
       const day = new Date(now); day.setDate(day.getDate() + d);
       prayerEvents(settings, slots, day).forEach((p) => {
         if (!p.active) return;
-        const at = new Date(p.time.getTime() - p.before * 60000);
+        const { at, before } = alertAt(p.time, p.before, now);
         if (p.time.getTime() >= now.getTime() - 60000 && at.getTime() <= end) {
           const days = p.slot?.data.days;
           const rrule = p.auto || !days || days.length === 7 || !days.length ? 'FREQ=DAILY' : 'FREQ=WEEKLY;BYDAY=' + days.map((x) => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][x]).join(',');
-          out.push({ key: `priere:${dayKey(p.time)}:${p.key}`, category: 'Prière', title: `${p.name} à ${fmt(p.time)}`, at, eventTime: p.time, before: p.before, rrule });
+          out.push({ key: `priere:${dayKey(p.time)}:${p.key}`, category: 'Prière', title: `${p.name} à ${fmt(p.time)}`, at, eventTime: p.time, before, rrule });
         }
       });
     }
@@ -48,9 +55,19 @@ export function upcoming(settings, reminders, now = new Date(), hours = 48, slot
     if (r.data.active === false) return;
     const t = nextOccurrence(r.data, now);
     if (!t) return;
-    const at = new Date(t.getTime() - (Number(r.data.before) || 0) * 60000);
     const rrule = { daily: 'FREQ=DAILY', weekly: 'FREQ=WEEKLY', monthly: 'FREQ=MONTHLY' }[r.data.repeat];
-    if (at.getTime() <= end) out.push({ key: `rappel:${r.id}:${t.getTime()}`, id: r.id, category: r.data.category || 'Autre', title: r.data.title, at, eventTime: t, before: Number(r.data.before) || 0, repeat: r.data.repeat, rrule });
+    // rappels répétés : toutes les occurrences de la période (le serveur les envoie même sans rouvrir l'appli)
+    let occ = t, guard = 0;
+    while (occ && guard++ < 400) {
+      const { at, before } = alertAt(occ, r.data.before, now);
+      if (at.getTime() > end) break;
+      out.push({ key: `rappel:${r.id}:${occ.getTime()}`, id: r.id, category: r.data.category || 'Autre', title: r.data.title, at, eventTime: occ, before, repeat: r.data.repeat, rrule });
+      if (!rrule) break;
+      occ = new Date(occ);
+      if (r.data.repeat === 'daily') occ.setDate(occ.getDate() + 1);
+      else if (r.data.repeat === 'weekly') occ.setDate(occ.getDate() + 7);
+      else occ.setMonth(occ.getMonth() + 1);
+    }
   });
   // Factures : quelques jours avant + le jour même
   if (settings.modules.factures !== false) (extra.bills || []).forEach((b) => {
@@ -73,15 +90,15 @@ export function upcoming(settings, reminders, now = new Date(), hours = 48, slot
   });
 
   // Tâches « À faire » avec rappel + récapitulatif quotidien
-  for (let d = 0; d < 2; d++) {
+  for (let d = 0; d < nDays; d++) {
     const day = new Date(now); day.setDate(day.getDate() + d);
     const dk = dayKey(day);
     todos.forEach((t) => {
       if (!t.data.remind || !t.data.time || !todoOn(t.data, dk)) return;
       const [h, m] = t.data.time.split(':').map(Number);
       const ev = new Date(day); ev.setHours(h, m, 0, 0);
-      const at = new Date(ev.getTime() - (Number(t.data.before) || 0) * 60000);
-      if (ev.getTime() >= now.getTime() - 60000 && at.getTime() <= end) out.push({ key: `todo:${t.id}:${dk}`, category: 'À faire', title: t.data.title, at, eventTime: ev, before: Number(t.data.before) || 0, rrule: t.data.repeat === 'daily' ? 'FREQ=DAILY' : undefined });
+      const { at, before } = alertAt(ev, t.data.before, now);
+      if (ev.getTime() >= now.getTime() - 60000 && at.getTime() <= end) out.push({ key: `todo:${t.id}:${dk}`, category: 'À faire', title: t.data.title, at, eventTime: ev, before, rrule: t.data.repeat === 'daily' ? 'FREQ=DAILY' : undefined });
     });
     const rc = settings.todo;
     if (rc?.recap && rc.recapTime) {

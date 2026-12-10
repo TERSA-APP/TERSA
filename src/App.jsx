@@ -86,8 +86,13 @@ export default function App() {
   // Le serveur reçoit les rappels des 14 prochains jours (envoi même application fermée)
   useEffect(() => {
     if (!ready || isDemo || !session) return;
-    const t = setTimeout(() => { const bk = (k) => remItems.filter((x) => x.kind === k); syncQueue(settings, bk).catch(() => {}); }, 1500);
-    return () => clearTimeout(t);
+    const run = () => { const bk = (k) => remItems.filter((x) => x.kind === k); syncQueue(settings, bk).catch(() => {}); };
+    const t = setTimeout(run, 300);
+    // quand on quitte l'appli ou verrouille le téléphone : envoi immédiat
+    const onHide = () => { if (document.visibilityState === 'hidden') run(); };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', run);
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', run); };
   }, [ready, isDemo, session, settings, remItems]);
 
 
