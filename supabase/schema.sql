@@ -198,6 +198,13 @@ grant execute on function public.set_member_disabled(uuid, boolean) to authentic
 grant execute on function public.set_max_members(int) to authenticated;
 grant execute on function public.redeem_invite(text) to authenticated;
 grant execute on function public.invite_is_valid(text) to anon, authenticated;
+-- Fonctions internes : pas appelables depuis l'extérieur sans connexion
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.is_admin() from public, anon;
+revoke all on function public.is_active() from public, anon;
+revoke all on function public.seats_used() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_active() to authenticated;
 grant execute on function public.seats_used() to authenticated;
 
 -- ---------- Sécurité : Row Level Security ----------
